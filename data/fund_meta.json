@@ -1,0 +1,38 @@
+{
+  "source": "Bajaj Allianz Life Insurance — ULIP funds",
+  "api_endpoint": "https://online.bajajlife.com/OnlineCustomerPortal/ws/Prelogin/azbj_nav_fund_dtls",
+  "benchmark": {
+    "name": "Parag Parikh Flexi Cap Fund",
+    "direct_scheme_code": 122639,
+    "regular_scheme_code": 122640,
+    "source": "https://api.mfapi.in/"
+  },
+  "annual_charge_pct": 1.35,
+  "switch_lag_days": 1,
+  "funds": [
+    { "display_name": "Equity Growth Fund II", "api_name": "Equity Growth Fund - 2", "category": "Equity – Diversified" },
+    { "display_name": "Pure Stock Fund", "api_name": "Pure Stock Fund", "category": "Equity – Diversified" },
+    { "display_name": "Pure Stock Fund II", "api_name": "Pure Stock Fund II", "category": "Equity – Diversified" },
+    { "display_name": "Flexi Cap Fund", "api_name": "Flexi Cap Fund", "category": "Equity – Diversified" },
+    { "display_name": "Bluechip Equity Fund", "api_name": "Blue Chip Equity Fund", "category": "Equity – Large Cap" },
+    { "display_name": "Focused 25 Fund", "api_name": "Focused 25 Fund", "category": "Equity – Focused" },
+    { "display_name": "Sustainable Equity Fund", "api_name": "Sustainable Equity Fund", "category": "Equity – Thematic" },
+    { "display_name": "India Consumption Fund", "api_name": "India Consumption Fund", "category": "Equity – Thematic" },
+    { "display_name": "Accelerator Mid-Cap Fund II", "api_name": "Accelerator Mid Cap Fund - 2", "category": "Equity – Mid Cap" },
+    { "display_name": "Midcap Index Fund", "api_name": "Midcap Index Fund", "category": "Equity – Mid Cap Index" },
+    { "display_name": "Small Cap Fund", "api_name": "Small Cap Fund", "category": "Equity – Small Cap" },
+    { "display_name": "SmallCap Quality Index Fund", "api_name": "SmallCap Quality Index Fund", "category": "Equity – Small Cap Index" },
+    { "display_name": "Nifty Alpha 50 Index Fund", "api_name": "Nifty Alpha 50 Index Fund", "category": "Factor – Alpha" },
+    { "display_name": "Nifty 200 Alpha 30 Index Fund", "api_name": "Nifty 200 Alpha 30 Index Fund", "category": "Factor – Alpha" },
+    { "display_name": "Nifty 200 Momentum 30 Index Fund", "api_name": "Nifty 200 Momentum 30 Index Fund", "category": "Factor – Momentum" },
+    { "display_name": "Nifty 500 Multicap Momentum Quality 50 Index Fund", "api_name": "Nifty 500 Multicap Momentum Quality 50 Index Fund", "category": "Factor – Momentum & Quality" },
+    { "display_name": "Nifty 500 Multifactor 50 Index Fund", "api_name": "Nifty 500 Multifactor 50 Index Fund", "category": "Factor – Multi Factor" },
+    { "display_name": "BSE 500 Enhanced Value 50 Index Fund", "api_name": "BSE 500 Enhanced Value 50 Index Fund", "category": "Factor – Value" },
+    { "display_name": "BSE 500 Dividend Leaders 50 Index Fund", "api_name": "BSE 500 Dividend Leaders 50 Index Fund", "category": "Factor – Dividend" },
+    { "display_name": "Asset Allocation Fund II", "api_name": "Asset Allocation Fund II", "category": "Hybrid – Asset Allocation" },
+    { "display_name": "Dynamic Asset Allocation Fund", "api_name": "Dynamic Asset Allocation Fund", "category": "Hybrid – Dynamic Allocation" },
+    { "display_name": "Bond Fund", "api_name": "Bond Fund", "category": "Debt – Long Term" },
+    { "display_name": "Individual Short Term Debt Fund", "api_name": "Individual Short Term Debt Fund", "category": "Debt – Short Term" },
+    { "display_name": "Liquid Fund", "api_name": "Liquid Fund", "category": "Liquid / Cash" }
+  ]
+}

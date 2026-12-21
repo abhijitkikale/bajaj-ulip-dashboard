@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bajaj ULIP · Momentum Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* BharatPulse design DNA — tokens */
+:root {
+  --bg-deep: #0b0f16;
+  --bg-base: #0b0f16;
+  --bg-card: #141a24;
+  --bg-elevated: #1a2230;
+  --border: #263040;
+  --border-light: #334155;
+  --text-primary: #e6edf3;
+  --text-secondary: #b1bdcc;
+  --text-muted: #8b97a8;
+  --accent-blue: #4cc9f0;
+  --accent-cyan: #4cc9f0;
+  --accent-green: #2ecc9a;
+  --accent-green-bright: #2ecc9a;
+  --accent-red: #ef5b5b;
+  --accent-red-bright: #ef5b5b;
+  --accent-amber: #f59f3a;
+  --accent-purple: #7c6cf0;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --num-font: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg-deep); color: var(--text-primary); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 13px; line-height: 1.45; font-feature-settings: 'cv02','cv03','cv04','cv11'; }
+h1, h2, h3, .heading { font-family: 'Inter', sans-serif; letter-spacing: -0.01em; }
+.num, .stat-val, .stat-card-value, td, th, .signal-fund-metrics, .param-input, .param-date, .portfolio-input { font-variant-numeric: tabular-nums; }
+/* Entrance animations — subtle, once */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.enter { animation: fadeUp .45s var(--ease) both; }
+.enter-fade { animation: fadeIn .35s var(--ease) both; }
+.d1 { animation-delay: .04s } .d2 { animation-delay: .09s } .d3 { animation-delay: .14s } .d4 { animation-delay: .19s } .d5 { animation-delay: .24s }
+@media (prefers-reduced-motion: reduce) { .enter, .enter-fade { animation: none !important; } * { transition: none !important; } }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* Layout */
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+#header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(11,15,22,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+#header .logo { display: flex; align-items: center; gap: 12px; }
+#header .logo-icon { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #0b0f16; letter-spacing: -0.5px; }
+#header .logo-text h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+#header .logo-text span { font-size: 10px; color: var(--text-muted); letter-spacing: 1.1px; text-transform: uppercase; font-weight: 500; }
+#header .meta { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+#header .meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); display: inline-block; box-shadow: 0 0 0 3px rgba(46,204,154,.15); animation: pulseDot 2.4s ease-in-out infinite; }
+@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+#main { display: flex; flex: 1; min-height: 0; }
+
+/* Sidebar */
+#sidebar { width: 272px; background: var(--bg-base); border-right: 1px solid var(--border); overflow-y: auto; flex-shrink: 0; padding: 18px 14px; }
+.param-section { margin-bottom: 16px; }
+.param-section-title { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.3px; margin-bottom: 10px; }
+.param-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.param-label { font-size: 12px; color: var(--text-secondary); }
+.param-input, .param-select, .param-date {
+  background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary);
+  padding: 5px 9px; border-radius: 7px; font-family: var(--num-font); font-size: 12px;
+  transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.param-input:hover, .param-select:hover, .param-date:hover { border-color: var(--border-light); }
+.param-input { width: 65px; text-align: center; }
+.param-date { width: 100%; cursor: pointer; }
+.param-date::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+.param-input:focus, .param-select:focus, .param-date:focus { outline: none; border-color: var(--accent-blue); }
+.param-select { width: 100%; cursor: pointer; }
+.weight-total { padding-top: 5px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+.weight-ok { color: var(--accent-green-bright); }
+.weight-bad { color: var(--accent-red-bright); }
+
+/* Summary stats in sidebar */
+.summary-section { padding-top: 14px; border-top: 1px solid var(--border); }
+.stat-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.stat-label { font-size: 10px; color: var(--text-muted); }
+.stat-val { font-size: 11px; font-weight: 600; }
+.stat-green { color: var(--accent-green-bright); }
+.stat-red { color: var(--accent-red-bright); }
+.stat-amber { color: var(--accent-amber); }
+.stat-blue { color: var(--accent-blue); }
+.benchmark-divider { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--border); }
+.benchmark-title { font-size: 10px; color: var(--accent-amber); font-weight: 600; margin-bottom: 6px; }
+
+/* Content */
+#content { flex: 1; overflow-y: auto; padding: 20px 22px 48px; }
+.tabs { display: inline-flex; gap: 2px; margin-bottom: 18px; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; padding: 3px; background: var(--bg-card); }
+.tab-btn {
+  padding: 7px 14px; background: transparent; border: 0;
+  color: var(--text-muted); cursor: pointer; border-radius: 7px;
+  font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; transition: color .15s var(--ease), background .15s var(--ease);
+}
+.tab-btn:hover:not(.active) { color: var(--text-primary); background: var(--bg-elevated); }
+.tab-btn.active { background: var(--text-primary); color: var(--bg-deep); font-weight: 600; }
+
+/* Cards */
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 14px; margin-bottom: 16px; transition: border-color .2s var(--ease); }
+.card:hover { border-color: #334155; }
+.card-title { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px; margin-bottom: 12px; letter-spacing: -0.01em; }
+
+/* Signal box — hero card */
+.signal-box { border-color: rgba(76,201,240,.35); background: linear-gradient(135deg, var(--bg-card) 0%, rgba(76,201,240,.06) 100%); position: relative; overflow: hidden; }
+.signal-box::before { content: ''; position: absolute; inset: -1px; border-radius: 12px; padding: 1px; background: linear-gradient(135deg, rgba(76,201,240,.35), transparent 60%); -webkit-mask: linear-gradient(#000,#000) content-box, linear-gradient(#000,#000); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.signal-title { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 15px; color: var(--accent-cyan); margin-bottom: 12px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+.signal-title::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-cyan); }
+.signal-funds { display: flex; gap: 12px; flex-wrap: wrap; position: relative; }
+.signal-fund {
+  background: var(--bg-elevated); border-radius: 10px; padding: 12px 15px;
+  border: 1px solid var(--border); flex: 1; min-width: 240px;
+  transition: transform .2s var(--ease), border-color .2s var(--ease);
+}
+.signal-fund:hover { transform: translateY(-1px); border-color: var(--border-light); }
+.signal-fund-rank { font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
+.signal-fund-name { font-size: 14px; font-weight: 700; margin-top: 3px; letter-spacing: -0.01em; }
+.signal-fund-cat { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+.signal-fund-metrics { display: flex; gap: 12px; margin-top: 8px; font-size: 11px; }
+.signal-note { margin-top: 12px; font-size: 11px; color: var(--text-muted); position: relative; }
+
+/* Quick stats grid */
+.stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+.stat-card { text-align: center; padding: 14px 10px; }
+.stat-card .stat-card-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-weight: 500; }
+.stat-card .stat-card-value { font-size: 22px; font-weight: 700; font-family: var(--num-font); letter-spacing: -0.02em; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; max-height: 560px; overflow-y: auto; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; padding: 8px 10px; color: var(--text-muted); font-weight: 600;
+  border-bottom: 1px solid var(--border); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.8px; position: sticky; top: 0; background: var(--bg-card); z-index: 1;
+}
+td { padding: 7px 10px; border-bottom: 1px solid rgba(38,48,64,0.5); font-size: 12px; }
+tr { transition: background .12s var(--ease); }
+tr:hover td { background: var(--bg-elevated); }
+.pill {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.2px;
+}
+.selected-row td { background: rgba(76,201,240,.08); }
+
+/* Charts */
+.chart-container { position: relative; width: 100%; }
+
+/* Loading / skeleton */
+.loading-wrap { padding: 60px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--text-muted); font-size: 13px; animation: fadeIn .3s var(--ease); }
+.loading-spin { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent-cyan); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.skeleton { background: linear-gradient(90deg, var(--bg-card) 0%, var(--bg-elevated) 50%, var(--bg-card) 100%); background-size: 200% 100%; animation: shimmer 1.6s infinite linear; border-radius: 8px; }
+
+/* Frequency bars */
+.freq-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.freq-bar-label { font-size: 10px; width: 240px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.freq-bar-track { flex: 1; height: 14px; background: var(--bg-deep); border-radius: 3px; overflow: hidden; }
+.freq-bar-fill { height: 100%; border-radius: 3px; }
+.freq-bar-count { font-size: 10px; color: var(--text-muted); width: 60px; text-align: right; flex-shrink: 0; }
+
+.upload-btn {
+  padding: 6px 12px; background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); cursor: pointer; border-radius: 7px;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500; transition: all 0.15s var(--ease);
+}
+.upload-btn:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-light); }
+.portfolio-input {
+  background: var(--bg-elevated); border: 1px solid var(--border); color: var(--accent-green-bright);
+  padding: 5px 9px; border-radius: 7px; font-family: var(--num-font); font-size: 12px;
+  width: 110px; text-align: right;
+}
+.portfolio-input::placeholder { color: var(--text-muted); font-size: 10px; }
+.portfolio-label { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+
+/* Liquid warning */
+.liquid-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  background: rgba(107,114,128,0.2); color: #9ca3af;
+  font-size: 9px; font-weight: 600; letter-spacing: 0.5px;
+}
+
+/* Loading */
+.loading { padding: 40px; text-align: center; color: var(--text-muted); }
+
+@media (max-width: 900px) {
+  #main { flex-direction: column; }
+  #sidebar { width: 100%; max-height: 320px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .stats-grid { grid-template-columns: repeat(3, 1fr) !important; }
+  .signal-funds { flex-direction: column; }
+}
+@media (max-width: 640px) {
+  #header { padding: 10px 14px; flex-wrap: wrap; row-gap: 8px; }
+  #header .logo-text h1 { font-size: 13.5px; }
+  #header .logo-text span { display: none; }
+  #header .meta { font-size: 10.5px; gap: 10px; width: 100%; justify-content: flex-start; }
+  #header .portfolio-input { width: 92px; }
+  #content { padding: 14px 12px 36px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px; }
+  .stat-card { padding: 11px 8px; }
+  .stat-card .stat-card-value { font-size: 18px; }
+  .card { padding: 14px 13px 11px; border-radius: 10px; }
+  .signal-fund { min-width: 100%; }
+  th, td { padding: 6px 8px; font-size: 11.5px; }
+  .tab-btn { padding: 6px 11px; font-size: 11.5px; }
+  .table-wrap { max-height: 480px; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <div class="logo">
+      <div class="logo-icon">B</div>
+      <div class="logo-text">
+        <h1>Bajaj ULIP · Momentum Dashboard</h1>
+        <span>24-fund rotation · T+1 lag · Liquid defense</span>
+      </div>
+    </div>
+    <div class="meta">
+      <span id="dataInfo"></span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="dot"></span><span id="liveStatus">Auto-updated daily</span></span>
+      <span class="portfolio-label">Portfolio ₹</span>
+      <input type="number" class="portfolio-input" id="portfolioValue" placeholder="optional" title="Stored only in your browser">
+    </div>
+  </div>
+  <div id="main">
+    <div id="sidebar"></div>
+    <div id="content">
+      <div id="loadingState" class="loading-wrap">
+        <div class="loading-spin"></div>
+        <div>Loading NAV history…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// PPFC REGULAR PLAN NAV (embedded)
+// ============================================================
+const PPFC_NAV = {}; // Loaded from "PPFC NAV" worksheet at runtime
+
+// ============================================================
+// CONSTANTS & HELPERS
+// ============================================================
+const LOOKBACK = { '15d': 15, '1m': 30, '2m': 61, '3m': 91, '6m': 182 };
+const FUND_CATEGORIES = {
+  'Equity Growth Fund II': 'Equity – Diversified',
+  'Pure Stock Fund': 'Equity – Diversified',
+  'Pure Stock Fund II': 'Equity – Diversified',
+  'Flexi Cap Fund': 'Equity – Diversified',
+  'Bluechip Equity Fund': 'Equity – Large Cap',
+  'Focused 25 Fund': 'Equity – Focused',
+  'Sustainable Equity Fund': 'Equity – Thematic',
+  'India Consumption Fund': 'Equity – Thematic',
+  'Accelerator Mid-Cap Fund II': 'Equity – Mid Cap',
+  'Accelerator Mid/Cap Fund II': 'Equity – Mid Cap',
+  'Midcap Index Fund': 'Equity – Mid Cap Index',
+  'Small Cap Fund': 'Equity – Small Cap',
+  'SmallCap Quality Index Fund': 'Equity – Small Cap Index',
+  'Nifty Alpha 50 Index Fund': 'Factor – Alpha',
+  'Nifty 200 Alpha 30 Index Fund': 'Factor – Alpha',
+  'Nifty 200 Momentum 30 Index Fund': 'Factor – Momentum',
+  'Nifty 500 Multicap Momentum Quality 50 Index Fund': 'Factor – Momentum & Quality',
+  'Nifty 500 Multifactor 50 Index Fund': 'Factor – Multi Factor',
+  'BSE 500 Enhanced Value 50 Index Fund': 'Factor – Value',
+  'BSE 500 Dividend Leaders 50 Index Fund': 'Factor – Dividend',
+  'Asset Allocation Fund II': 'Hybrid – Asset Allocation',
+  'Dynamic Asset Allocation Fund': 'Hybrid – Dynamic Allocation',
+  'Bond Fund': 'Debt – Long Term',
+  'Individual Short Term Debt Fund': 'Debt – Short Term',
+  'Liquid Fund': 'Liquid / Cash'
+};
+const CAT_COLORS = {
+  'Equity – Diversified': '#3b82f6', 'Equity – Large Cap': '#2563eb', 'Equity – Focused': '#1d4ed8',
+  'Equity – Thematic': '#6366f1', 'Equity – Mid Cap': '#8b5cf6', 'Equity – Mid Cap Index': '#7c3aed',
+  'Equity – Small Cap': '#a855f7', 'Equity – Small Cap Index': '#9333ea',
+  'Factor – Alpha': '#ec4899', 'Factor – Momentum': '#f43f5e', 'Factor – Momentum & Quality': '#e11d48',
+  'Factor – Multi Factor': '#be185d', 'Factor – Value': '#db2777', 'Factor – Dividend': '#c026d3',
+  'Hybrid – Asset Allocation': '#f59e0b', 'Hybrid – Dynamic Allocation': '#d97706',
+  'Debt – Long Term': '#10b981', 'Debt – Short Term': '#059669', 'Liquid / Cash': '#6b7280'
+};
+
+const LIQUID_FUND_NAME = 'Liquid Fund';
+const ANNUAL_CHARGE = 0.0135;
+
+function dk(d) { return d.toISOString().slice(0, 10); }
+function fmt(v, dec) { return v == null ? '–' : (v * 100).toFixed(dec === undefined ? 2 : dec) + '%'; }
+function fmtINR(v) { return v == null ? '–' : '₹' + Math.round(v).toLocaleString('en-IN'); }
+function shortDate(d) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[d.getUTCMonth()] + ' ' + String(d.getUTCDate()).padStart(2,'0') + " '" + String(d.getUTCFullYear()).slice(2);
+}
+function getCatColor(fund) { return CAT_COLORS[FUND_CATEGORIES[fund] || ''] || '#94a3b8'; }
+function getCat(fund) { return FUND_CATEGORIES[fund] || ''; }
+
+// ============================================================
+// DATA PARSING
+// ============================================================
+let DATA = null;
+let BACKTEST = null;
+let PARAMS = {
+  frequency: 'monthly', numFunds: 1,
+  // Original weights — empirically beat the smoothed 1m/2m/3m blend over 3Y by a wide margin.
+  // 15d signal captures real edge that survives T+1 lag; do not change without backtest evidence.
+  w15d: 0.4, w1m: 0.0, w2m: 0.6, w3m: 0.0, w6m: 0.0,
+  chargeMonth: 2, allocation: 'equal', investment: 2000000,
+  startDate: '', endDate: '',
+  // Liquid-Fund defense LAYERED on top of the natural "Liquid-in-topN" rule.
+  // Natural defense (always on): if Liquid has the highest momentum score, it wins selection
+  // and the strategy holds Liquid. Replaces the old EMA21/50 death cross.
+  // Extra defense modes (catch cases where top equity is weak but Liquid not yet winning):
+  //   defenseMode='none'        -> only natural defense (Liquid wins on its own)
+  //   defenseMode='abs_mom'     -> also: if top equity's lookback return < 0 -> 100% Liquid
+  //   defenseMode='rs_vs_liq'   -> also: if top equity's return < Liquid's return -> 100% Liquid (RECOMMENDED)
+  // Sweep across 6 windows winner: rs_vs_liq with 2-month lookback (+0.88pp avg CAGR).
+  defenseMode: 'rs_vs_liq',
+  defenseLookback: '2m', // one of: '15d','1m','2m','3m','6m'
+  // Hysteresis: only switch to challenger funds if their avg score beats the
+  // incumbent's CURRENT avg score by this fraction. Default 0 (off).
+  hysteresis: 0.0,
+};
+let activeTab = 'rankings';
+let charts = {};
+
+function parseWorkbook(wb) {
+  const navSheet = wb.Sheets['NAV Database Backup'];
+  if (!navSheet) throw new Error('Sheet "NAV Database Backup" not found');
+
+  const rows = XLSX.utils.sheet_to_json(navSheet, { header: 1, raw: true, dateNF: 'yyyy-mm-dd' });
+  let headerRow = 1;
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    if (rows[i] && rows[i].some(v => v === 'Date')) { headerRow = i; break; }
+  }
+  const headers = rows[headerRow];
+  const dateCol = headers.indexOf('Date');
+  
+  const fundNames = []; const fundCols = []; const seen = new Set();
+  for (let c = dateCol + 1; c < headers.length; c++) {
+    const name = headers[c];
+    if (!name) continue;
+    if (seen.has(name)) break;
+    seen.add(name);
+    fundNames.push(name);
+    fundCols.push(c);
+  }
+
+  const tradingDates = []; const navByDate = {};
+  for (let r = headerRow + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || !row[dateCol]) continue;
+    let d = row[dateCol];
+    if (typeof d === 'number') d = new Date((d - 25569) * 86400000);
+    else if (d instanceof Date) d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    else if (typeof d === 'string') d = new Date(d + 'T00:00:00Z');
+    if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const key = dk(d);
+    const navs = {};
+    for (let i = 0; i < fundNames.length; i++) {
+      const v = row[fundCols[i]];
+      navs[fundNames[i]] = (typeof v === 'number' && v > 0) ? v : null;
+    }
+    navByDate[key] = navs;
+    tradingDates.push(d);
+  }
+  tradingDates.sort((a, b) => a - b);
+
+  // Parse Fund Classification if available
+  const classSheet = wb.Sheets['Fund Classification'];
+  if (classSheet) {
+    const cRows = XLSX.utils.sheet_to_json(classSheet, { header: 1 });
+    for (let i = 1; i < cRows.length; i++) {
+      if (cRows[i][0] && cRows[i][1]) FUND_CATEGORIES[cRows[i][0]] = cRows[i][1];
+    }
+  }
+
+  // Parse PPFC NAV from "PPFC NAV" worksheet (Regular plan = col D / index 3)
+  const ppfcSheet = wb.Sheets['PPFC NAV'];
+  if (ppfcSheet) {
+    const pRows = XLSX.utils.sheet_to_json(ppfcSheet, { header: 1, raw: true });
+    for (let r = 2; r < pRows.length; r++) {
+      let d = pRows[r][0];
+      const nav = pRows[r][3]; // Column D = Regular plan
+      if (!d || !nav) continue;
+      if (typeof d === 'number') d = new Date((d - 25569) * 86400000);
+      else if (d instanceof Date) d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      else if (typeof d === 'string') d = new Date(d.replace(/\xa0/g,'').trim() + 'T00:00:00Z');
+      if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+      d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      if (typeof nav === 'number' && nav > 0) PPFC_NAV[dk(d)] = nav;
+    }
+    console.log('PPFC NAV loaded from worksheet:', Object.keys(PPFC_NAV).length, 'entries');
+  }
+
+  // Parse "Actual Portfolio" worksheet if present (Date, Value)
+  const actualSheet = wb.Sheets['Actual Portfolio'];
+  const actualPortfolio = [];
+  if (actualSheet) {
+    const aRows = XLSX.utils.sheet_to_json(actualSheet, { header: 1, raw: true });
+    for (let r = 1; r < aRows.length; r++) {
+      let d = aRows[r][0];
+      const val = aRows[r][1];
+      if (!d || !val) continue;
+      if (typeof d === 'number') d = new Date((d - 25569) * 86400000);
+      else if (d instanceof Date) d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      else if (typeof d === 'string') d = new Date(d + 'T00:00:00Z');
+      if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+      d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      if (typeof val === 'number' && val > 0) actualPortfolio.push({ date: d, value: val });
+    }
+    actualPortfolio.sort((a, b) => a.date - b.date);
+    console.log('Actual Portfolio loaded:', actualPortfolio.length, 'entries');
+  }
+
+  // Parse Nifty daily data from "NSE_NIFTY, 1D" worksheet
+  const niftyData = {}; // dateKey -> { close, ema21, ema50, ema100, rsi }
+  const niftySheet = wb.Sheets['NSE_NIFTY, 1D'];
+  if (niftySheet) {
+    const nRows = XLSX.utils.sheet_to_json(niftySheet, { header: 1, raw: true });
+    for (let r = 1; r < nRows.length; r++) {
+      let d = nRows[r][0];
+      if (!d) continue;
+      if (typeof d === 'number') d = new Date((d - 25569) * 86400000);
+      else if (d instanceof Date) d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      else if (typeof d === 'string') d = new Date(d + 'T00:00:00Z');
+      if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+      d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      const close = parseFloat(nRows[r][4]) || null;
+      const ema100 = parseFloat(nRows[r][5]) || null;
+      const ema50 = parseFloat(nRows[r][6]) || null;
+      const ema21 = parseFloat(nRows[r][7]) || null;
+      const rsi = parseFloat(nRows[r][8]) || null;
+      if (close) niftyData[dk(d)] = { close, ema21, ema50, ema100, rsi };
+    }
+    console.log('Nifty data loaded:', Object.keys(niftyData).length, 'days');
+  }
+
+  return { fundNames, tradingDates, navByDate, actualPortfolio, niftyData };
+}
+
+// ============================================================
+// BACKTEST ENGINE
+// ============================================================
+function findNearestBefore(tradingDates, target) {
+  const tk = dk(target);
+  for (let i = tradingDates.length - 1; i >= 0; i--) {
+    if (dk(tradingDates[i]) <= tk) return tradingDates[i];
+  }
+  return null;
+}
+function findNearestAfter(tradingDates, target) {
+  const tk = dk(target);
+  for (let i = 0; i < tradingDates.length; i++) {
+    if (dk(tradingDates[i]) >= tk) return tradingDates[i];
+  }
+  return null;
+}
+
+function getRebalanceDates(tradingDates, frequency) {
+  if (!tradingDates.length) return [];
+  const start = tradingDates[0], end = tradingDates[tradingDates.length - 1];
+  const dateSet = new Set(tradingDates.map(dk));
+  const result = [];
+  function nearest(target) {
+    for (let i = 0; i <= 7; i++) {
+      const d = new Date(target); d.setUTCDate(d.getUTCDate() + i);
+      if (dateSet.has(dk(d))) return tradingDates.find(t => dk(t) === dk(d));
+    }
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(target); d.setUTCDate(d.getUTCDate() - i);
+      if (dateSet.has(dk(d))) return tradingDates.find(t => dk(t) === dk(d));
+    }
+    return null;
+  }
+  if (frequency === 'monthly') {
+    let y = start.getUTCFullYear(), m = start.getUTCMonth();
+    while (true) {
+      const t = new Date(Date.UTC(y, m, 25));
+      if (t > end) break;
+      if (t >= start) { const td = nearest(t); if (td) result.push(td); }
+      m++; if (m > 11) { m = 0; y++; }
+    }
+  } else if (frequency === 'biweekly') {
+    let y = start.getUTCFullYear(), m = start.getUTCMonth();
+    while (true) {
+      for (const day of [10, 25]) {
+        const t = new Date(Date.UTC(y, m, day));
+        if (t > end) break;
+        if (t >= start) { const td = nearest(t); if (td) result.push(td); }
+      }
+      if (new Date(Date.UTC(y, m, 10)) > end) break;
+      m++; if (m > 11) { m = 0; y++; }
+    }
+  } else { // weekly
+    let d = new Date(start);
+    const dow = d.getUTCDay();
+    d.setUTCDate(d.getUTCDate() + ((5 - dow + 7) % 7));
+    while (d <= end) {
+      const td = nearest(d);
+      if (td) result.push(td);
+      d = new Date(d); d.setUTCDate(d.getUTCDate() + 7);
+    }
+  }
+  // Add last trading day if not already included
+  const lastDate = tradingDates[tradingDates.length - 1];
+  const lastK = dk(lastDate);
+  if (result.length && dk(result[result.length - 1]) !== lastK) {
+    result.push(lastDate);
+  }
+  const seen = new Set();
+  return result.filter(d => { const k = dk(d); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a - b);
+}
+
+function computeLookbackReturns(navByDate, tradingDates, fund, date) {
+  const ret = {};
+  for (const [key, days] of Object.entries(LOOKBACK)) {
+    const pastTarget = new Date(date);
+    pastTarget.setUTCDate(pastTarget.getUTCDate() - days);
+    const pastDate = findNearestBefore(tradingDates, pastTarget);
+    if (!pastDate) { ret[key] = null; continue; }
+    const fromNav = navByDate[dk(pastDate)]?.[fund];
+    const toNav = navByDate[dk(date)]?.[fund];
+    ret[key] = (fromNav && toNav && fromNav > 0 && toNav > 0) ? (toNav / fromNav - 1) : null;
+  }
+  return ret;
+}
+
+function computeScore(returns, p) {
+  const pairs = [['15d', p.w15d], ['1m', p.w1m], ['2m', p.w2m], ['3m', p.w3m], ['6m', p.w6m]];
+  let score = 0;
+  for (const [key, w] of pairs) {
+    if (w === 0) continue;
+    if (returns[key] == null) return null;
+    score += w * returns[key];
+  }
+  return score;
+}
+
+// Death Cross defense: find first date where EMA21 crosses below EMA50
+function findDeathCross(fromDate, toDate) {
+  if (!DATA || !DATA.niftyData) return null;
+  const nKeys = Object.keys(DATA.niftyData).sort();
+  let prevAbove = null;
+  for (const k of nKeys) {
+    const d = new Date(k + 'T00:00:00Z');
+    if (d < fromDate) {
+      const nd = DATA.niftyData[k];
+      if (nd.ema21 && nd.ema50) prevAbove = nd.ema21 >= nd.ema50;
+      continue;
+    }
+    if (d > toDate) break;
+    const nd = DATA.niftyData[k];
+    if (!nd.ema21 || !nd.ema50) continue;
+    const nowAbove = nd.ema21 >= nd.ema50;
+    if (prevAbove === true && nowAbove === false) return { date: d, nifty: nd };
+    prevAbove = nowAbove;
+  }
+  return null;
+}
+
+function getLatestNifty() {
+  if (!DATA || !DATA.niftyData) return null;
+  const keys = Object.keys(DATA.niftyData).sort();
+  return keys.length ? { date: keys[keys.length-1], ...DATA.niftyData[keys[keys.length-1]] } : null;
+}
+
+function runBacktest() {
+  if (!DATA) return null;
+  const { fundNames, tradingDates, navByDate } = DATA;
+  const p = PARAMS;
+  let rebalDates = getRebalanceDates(tradingDates, p.frequency);
+  if (rebalDates.length < 2) return { results: [] };
+
+  // Filter by date range
+  if (p.startDate) {
+    const sd = new Date(p.startDate + 'T00:00:00Z');
+    if (!isNaN(sd.getTime())) rebalDates = rebalDates.filter(d => d >= sd);
+  }
+  if (p.endDate) {
+    const ed = new Date(p.endDate + 'T00:00:00Z');
+    if (!isNaN(ed.getTime())) rebalDates = rebalDates.filter(d => d <= ed);
+  }
+  if (rebalDates.length < 2) return { results: [] };
+
+  const wKeys = { '15d': 'w15d', '1m': 'w1m', '2m': 'w2m', '3m': 'w3m', '6m': 'w6m' };
+  const maxLB = Object.entries(LOOKBACK).filter(([k]) => (p[wKeys[k]] || 0) > 0).reduce((max, [, v]) => Math.max(max, v), 15);
+
+  const results = [];
+  let portfolioNAV = 100, maxNAV = 100;
+  let selectedFunds = null;
+  let ppfcStartNav = null, ppfcNAV = 100, ppfcMaxNAV = 100;
+  let lastChargeYear = -1;
+  // Step-1 telemetry: count actual switches and accumulate T+1 entry slippage
+  let switchCount = 0;
+  let cumSlippage = 0; // sum of per-switch avg drag (NAV[date+1]/NAV[date]-1) on newly entered funds
+  let slippageSamples = 0;
+
+  for (let i = 0; i < rebalDates.length; i++) {
+    const date = rebalDates[i];
+    const firstDate = tradingDates[0];
+    if ((date - firstDate) / 86400000 < maxLB) continue;
+
+    // Compute rankings using fixed weights
+    const fundScores = [];
+    for (const fund of fundNames) {
+      const nav = navByDate[dk(date)]?.[fund];
+      if (!nav || nav <= 0) continue;
+      const rets = computeLookbackReturns(navByDate, tradingDates, fund, date);
+      const score = computeScore(rets, p);
+      if (score == null) continue;
+      fundScores.push({ fund, score, returns: rets, nav });
+    }
+    fundScores.sort((a, b) => b.score - a.score);
+
+    // Compute portfolio return from previous selection
+    let periodReturn = 0;
+    let fundReturns = {};
+
+    if (selectedFunds && results.length > 0) {
+      const pDate = results[results.length - 1].date;
+      const lagFrom = findNearestAfter(tradingDates, new Date(pDate.getTime() + 86400000)) || pDate;
+      const lagTo = findNearestAfter(tradingDates, new Date(date.getTime() + 86400000)) || date;
+      const isLiquidMode = selectedFunds.liquidMode;
+
+      if (isLiquidMode) {
+        const fromNav = navByDate[dk(lagFrom)]?.[LIQUID_FUND_NAME];
+        const toNav = navByDate[dk(lagTo)]?.[LIQUID_FUND_NAME];
+        periodReturn = (fromNav && toNav && fromNav > 0) ? (toNav / fromNav - 1) : 0;
+      } else {
+        const scoreSum = selectedFunds.funds.reduce((s, f) => s + Math.max(f.score, 0), 0);
+        const rets = [];
+        for (const sf of selectedFunds.funds) {
+          const fromNav = navByDate[dk(lagFrom)]?.[sf.fund];
+          const toNav = navByDate[dk(lagTo)]?.[sf.fund];
+          const r = (fromNav && toNav && fromNav > 0) ? (toNav / fromNav - 1) : 0;
+          fundReturns[sf.fund] = r;
+          if (p.allocation === 'equal') { rets.push(r); }
+          else { rets.push({ r, w: scoreSum > 0 ? Math.max(sf.score, 0) / scoreSum : 1 / selectedFunds.funds.length }); }
+        }
+        if (p.allocation === 'equal') { periodReturn = rets.reduce((s, r) => s + r, 0) / rets.length; }
+        else { periodReturn = rets.reduce((s, { r, w }) => s + r * w, 0); }
+      }
+      portfolioNAV *= (1 + periodReturn);
+    }
+
+    // Annual charge: ONCE per year in the configured month
+    const currentYear = date.getUTCFullYear();
+    const currentMonth = date.getUTCMonth() + 1; // 1-indexed
+    let chargeApplied = false;
+    if (currentMonth >= p.chargeMonth && lastChargeYear < currentYear && results.length > 0) {
+      portfolioNAV *= (1 - ANNUAL_CHARGE);
+      lastChargeYear = currentYear;
+      chargeApplied = true;
+    }
+
+    maxNAV = Math.max(maxNAV, portfolioNAV);
+    const drawdown = (portfolioNAV - maxNAV) / maxNAV;
+
+    // PPFC tracking
+    const ppfcNavToday = PPFC_NAV[dk(date)];
+    if (ppfcNavToday && !ppfcStartNav) ppfcStartNav = ppfcNavToday;
+    if (ppfcStartNav && ppfcNavToday) ppfcNAV = (ppfcNavToday / ppfcStartNav) * 100;
+    ppfcMaxNAV = Math.max(ppfcMaxNAV, ppfcNAV);
+    const ppfcDD = (ppfcNAV - ppfcMaxNAV) / ppfcMaxNAV;
+
+    // Determine top N funds. Keep Liquid as a candidate -- when Liquid has the highest
+    // momentum (e.g., during equity selloffs), the strategy naturally holds it. This is
+    // the original "Liquid-in-topN" defense and provides REAL drawdown protection.
+    const topN = fundScores.slice(0, p.numFunds);
+    const hasLiquidInTopN = topN.some(f => f.fund === LIQUID_FUND_NAME);
+
+    // Liquid-Fund Defense layered ON TOP of the natural Liquid-in-topN rule.
+    // Activates only if Liquid is NOT already winning naturally — catches cases where
+    // top equity is weak but Liquid hasn't quite outranked it yet.
+    let liquidMode = hasLiquidInTopN;
+    let defenseTriggered = false;
+    if (!liquidMode && p.defenseMode && p.defenseMode !== 'none' && topN.length > 0) {
+      const lbDays = LOOKBACK[p.defenseLookback];
+      if (lbDays) {
+        // topN[0] is guaranteed equity here because hasLiquidInTopN is false
+        const heldRet = (topN[0].returns && topN[0].returns[p.defenseLookback] != null)
+          ? topN[0].returns[p.defenseLookback]
+          : null;
+        const liqEntry = fundScores.find(f => f.fund === LIQUID_FUND_NAME);
+        const liqRet = (liqEntry && liqEntry.returns) ? liqEntry.returns[p.defenseLookback] : null;
+        if (heldRet != null) {
+          if (p.defenseMode === 'abs_mom' && heldRet < 0) {
+            liquidMode = true; defenseTriggered = true;
+          } else if (p.defenseMode === 'rs_vs_liq' && liqRet != null && heldRet < liqRet) {
+            liquidMode = true; defenseTriggered = true;
+          }
+        }
+      }
+    }
+
+    // Hysteresis: keep incumbent equity selection unless challenger meaningfully wins.
+    // Liquid defense always overrides hysteresis.
+    let appliedTopN = topN;
+    let hysteresisHeld = false;
+    if (selectedFunds && !liquidMode && !selectedFunds.liquidMode && p.hysteresis > 0) {
+      const incScored = selectedFunds.funds
+        .map(f => fundScores.find(fs => fs.fund === f.fund))
+        .filter(Boolean);
+      if (incScored.length === selectedFunds.funds.length) {
+        const incAvg = incScored.reduce((s, f) => s + f.score, 0) / incScored.length;
+        const newAvg = topN.reduce((s, f) => s + f.score, 0) / topN.length;
+        // Only switch when incumbent has decent score AND challenger doesn't clear the bar
+        if (incAvg > 0 && newAvg <= incAvg * (1 + p.hysteresis)) {
+          appliedTopN = incScored;
+          hysteresisHeld = true;
+        }
+      }
+    }
+
+    const displayFunds = liquidMode ? [LIQUID_FUND_NAME] : appliedTopN.map(f => f.fund);
+
+    // Detect actual switch and estimate T+1 entry slippage on newly entered funds
+    let switchedThisRebal = false;
+    let rebalSlippage = 0;
+    if (selectedFunds) {
+      const oldSet = new Set(selectedFunds.liquidMode ? [LIQUID_FUND_NAME] : selectedFunds.funds.map(f => f.fund));
+      const newSet = new Set(displayFunds);
+      const entering = [...newSet].filter(f => !oldSet.has(f));
+      const leaving = [...oldSet].filter(f => !newSet.has(f));
+      if (entering.length || leaving.length) {
+        switchedThisRebal = true;
+        switchCount++;
+        if (entering.length) {
+          const lagOne = findNearestAfter(tradingDates, new Date(date.getTime() + 86400000)) || date;
+          let s = 0, n = 0;
+          for (const fname of entering) {
+            const nv0 = navByDate[dk(date)]?.[fname];
+            const nv1 = navByDate[dk(lagOne)]?.[fname];
+            if (nv0 && nv1 && nv0 > 0) { s += (nv1 / nv0 - 1); n++; }
+          }
+          if (n > 0) {
+            rebalSlippage = s / n;
+            cumSlippage += rebalSlippage;
+            slippageSamples++;
+          }
+        }
+      }
+    }
+
+    results.push({
+      date, periodReturn, portfolioNAV,
+      investedValue: portfolioNAV / 100 * p.investment,
+      maxNAV, drawdown, chargeApplied,
+      rankings: fundScores.slice(0, Math.min(fundScores.length, 24)),
+      selectedFunds: displayFunds,
+      selectedScores: liquidMode ? fundScores.filter(f => f.fund === LIQUID_FUND_NAME) : appliedTopN,
+      liquidMode,
+      ppfcNAV, ppfcDD,
+      ppfcValue: ppfcNAV / 100 * p.investment,
+      defenseTriggered,
+      switchedThisRebal, hysteresisHeld, rebalSlippage,
+    });
+
+    // Set selection for NEXT period (apply hysteresis-honored selection, not raw topN)
+    selectedFunds = { funds: appliedTopN, liquidMode };
+  }
+
+  // Compute rolling returns
+  for (let i = 0; i < results.length; i++) {
+    const curr = results[i];
+    for (const [years, key] of [[1, 'rolling1Y'], [3, 'rolling3Y'], [5, 'rolling5Y']]) {
+      const ago = new Date(curr.date);
+      ago.setUTCFullYear(ago.getUTCFullYear() - years);
+      const match = results.find(r => Math.abs(r.date - ago) < 45 * 86400000);
+      if (match) {
+        const yrs = (curr.date - match.date) / (365.25 * 86400000);
+        curr[key] = Math.pow(curr.portfolioNAV / match.portfolioNAV, 1 / yrs) - 1;
+        curr['ppfc' + key.charAt(0).toUpperCase() + key.slice(1)] =
+          Math.pow(curr.ppfcNAV / match.ppfcNAV, 1 / yrs) - 1;
+      }
+    }
+  }
+
+  return { results, switchCount, cumSlippage, slippageSamples };
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+function renderSidebar() {
+  const totalW = PARAMS.w15d + PARAMS.w1m + PARAMS.w2m + PARAMS.w3m + PARAMS.w6m;
+  const wOk = Math.abs(totalW - 1) < 0.001;
+  const bt = BACKTEST?.results;
+  const last = bt?.[bt.length - 1];
+  const first = bt?.[0];
+
+  let statsHTML = '';
+  if (bt && bt.length > 1) {
+    const years = (last.date - first.date) / (365.25 * 86400000);
+    const cagr = Math.pow(last.portfolioNAV / first.portfolioNAV, 1 / years) - 1;
+    const maxDD = Math.min(...bt.map(x => x.drawdown));
+    const totalRet = last.portfolioNAV / first.portfolioNAV - 1;
+    const ppfcCAGR = Math.pow(last.ppfcNAV / first.ppfcNAV, 1 / years) - 1;
+    const ppfcMaxDD = Math.min(...bt.map(x => x.ppfcDD));
+    const alpha = cagr - ppfcCAGR;
+    // Step-1 telemetry
+    const switchCount = BACKTEST.switchCount || 0;
+    const switchesPerYr = years > 0 ? switchCount / years : 0;
+    const avgSlip = BACKTEST.slippageSamples > 0 ? BACKTEST.cumSlippage / BACKTEST.slippageSamples : 0;
+    const totalSlipDrag = BACKTEST.cumSlippage || 0; // cumulative additive estimate
+    const calmar = maxDD < 0 ? cagr / Math.abs(maxDD) : null;
+    statsHTML = `
+      <div class="param-section summary-section">
+        <div class="param-section-title">Strategy Summary</div>
+        <div class="stat-row"><span class="stat-label">CAGR</span><span class="stat-val stat-green">${fmt(cagr,1)}</span></div>
+        <div class="stat-row"><span class="stat-label">Total Return</span><span class="stat-val stat-green">${fmt(totalRet,1)}</span></div>
+        <div class="stat-row"><span class="stat-label">Max Drawdown</span><span class="stat-val stat-red">${fmt(maxDD,1)}</span></div>
+        <div class="stat-row"><span class="stat-label">Final Value</span><span class="stat-val" style="color:var(--text-primary)">${fmtINR(last.investedValue)}</span></div>
+        <div class="stat-row"><span class="stat-label">Period</span><span class="stat-val stat-blue">${years.toFixed(1)} yrs</span></div>
+        <div class="stat-row"><span class="stat-label">Range</span><span class="stat-val" style="color:var(--text-secondary);font-size:9px">${shortDate(first.date)} → ${shortDate(last.date)}</span></div>
+        <div class="stat-row"><span class="stat-label">Rebal Periods</span><span class="stat-val stat-blue">${bt.length}</span></div>
+        <div class="stat-row"><span class="stat-label">Calmar</span><span class="stat-val stat-blue">${calmar==null?'–':calmar.toFixed(2)}</span></div>
+        <div class="stat-row"><span class="stat-label">Switches</span><span class="stat-val stat-blue">${switchCount} (${switchesPerYr.toFixed(1)}/yr)</span></div>
+        <div class="stat-row"><span class="stat-label">Avg T+1 Slip</span><span class="stat-val ${avgSlip>0?'stat-red':'stat-green'}">${fmt(avgSlip,2)}</span></div>
+        <div class="stat-row"><span class="stat-label">Cum T+1 Drag</span><span class="stat-val ${totalSlipDrag>0?'stat-red':'stat-green'}">${fmt(totalSlipDrag,1)}</span></div>
+        <div class="benchmark-divider">
+          <div class="benchmark-title">vs PPFC Regular</div>
+          <div class="stat-row"><span class="stat-label">PPFC CAGR</span><span class="stat-val stat-amber">${fmt(ppfcCAGR,1)}</span></div>
+          <div class="stat-row"><span class="stat-label">PPFC Max DD</span><span class="stat-val stat-amber">${fmt(ppfcMaxDD,1)}</span></div>
+          <div class="stat-row"><span class="stat-label">PPFC Value</span><span class="stat-val stat-amber">${fmtINR(last.ppfcValue)}</span></div>
+          <div class="stat-row"><span class="stat-label">Alpha (CAGR)</span><span class="stat-val ${alpha > 0 ? 'stat-green' : 'stat-red'}">${fmt(alpha,1)}</span></div>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('sidebar').innerHTML = `
+    <div class="param-section">
+      <div class="param-section-title">Parameters</div>
+      <div class="param-row"><span class="param-label">Frequency</span>
+        <select class="param-select" style="width:110px" onchange="PARAMS.frequency=this.value;rerun()">
+          <option value="weekly" ${PARAMS.frequency==='weekly'?'selected':''}>Weekly</option>
+          <option value="biweekly" ${PARAMS.frequency==='biweekly'?'selected':''}>Biweekly</option>
+          <option value="monthly" ${PARAMS.frequency==='monthly'?'selected':''}>Monthly</option>
+        </select>
+      </div>
+      <div class="param-row"><span class="param-label"># Funds</span>
+        <select class="param-select" style="width:110px" onchange="PARAMS.numFunds=+this.value;rerun()">
+          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${PARAMS.numFunds===n?'selected':''}>${n} fund${n>1?'s':''}</option>`).join('')}
+        </select>
+      </div>
+      <div class="param-row"><span class="param-label">Allocation</span>
+        <select class="param-select" style="width:110px" onchange="PARAMS.allocation=this.value;rerun()">
+          <option value="equal" ${PARAMS.allocation==='equal'?'selected':''}>Equal Weight</option>
+          <option value="score" ${PARAMS.allocation==='score'?'selected':''}>Score Weight</option>
+        </select>
+      </div>
+    </div>
+    <div class="param-section">
+      <div class="param-section-title">Momentum Weights</div>
+      ${[['w15d','15 Day'],['w1m','1 Month'],['w2m','2 Month'],['w3m','3 Month'],['w6m','6 Month']].map(([k,l])=>
+        '<div class="param-row"><span class="param-label">'+l+'</span><input class="param-input" type="number" step="0.1" min="0" max="1" value="'+PARAMS[k]+'" onchange="PARAMS.'+k+'=+this.value;rerun()"></div>'
+      ).join('')}
+      <div class="weight-total"><span class="param-label">Total</span><span class="stat-val ${wOk?'weight-ok':'weight-bad'}">${totalW.toFixed(1)}</span></div>
+      <div class="param-row" style="margin-top:6px"><span class="param-label" title="Only switch out of held funds if challenger's avg score beats incumbent's by this fraction. Reduces T+1 whipsaws.">Hysteresis</span>
+        <input class="param-input" type="number" step="0.05" min="0" max="1" value="${PARAMS.hysteresis}" onchange="PARAMS.hysteresis=+this.value;rerun()">
+      </div>
+      <div style="font-size:9px;color:var(--text-muted);margin-top:3px">Challenger must beat incumbent score by ≥ this %. 0 = always switch (legacy).</div>
+    </div>
+    <div class="param-section">
+      <div class="param-section-title">Liquid Fund Defense</div>
+      <div class="param-row"><span class="param-label">Mode</span>
+        <select class="param-select" style="width:140px" onchange="PARAMS.defenseMode=this.value;rerun()">
+          <option value="none" ${PARAMS.defenseMode==='none'?'selected':''}>None</option>
+          <option value="abs_mom" ${PARAMS.defenseMode==='abs_mom'?'selected':''}>Abs Momentum</option>
+          <option value="rs_vs_liq" ${PARAMS.defenseMode==='rs_vs_liq'?'selected':''}>RS vs Liquid (recommended)</option>
+        </select>
+      </div>
+      <div class="param-row"><span class="param-label">Lookback</span>
+        <select class="param-select" style="width:140px" onchange="PARAMS.defenseLookback=this.value;rerun()" ${PARAMS.defenseMode==='none'?'disabled':''}>
+          ${['15d','1m','2m','3m','6m'].map(k=>`<option value="${k}" ${PARAMS.defenseLookback===k?'selected':''}>${k}</option>`).join('')}
+        </select>
+      </div>
+      <div style="font-size:9px;color:var(--text-muted);margin-top:5px;line-height:1.4">
+        Natural defense always on: if Liquid Fund has top momentum, the strategy holds it.<br>
+        ${PARAMS.defenseMode==='rs_vs_liq' ? '<b>+ RS vs Liquid extra:</b> if top equity\'s '+PARAMS.defenseLookback+' return &lt; Liquid\'s '+PARAMS.defenseLookback+' return → switch to Liquid.' :
+          PARAMS.defenseMode==='abs_mom' ? '<b>+ Abs Momentum extra:</b> if top equity\'s '+PARAMS.defenseLookback+' return &lt; 0 → switch to Liquid.' :
+          '<b>None (extra):</b> only the natural defense. No additional filter.'}
+      </div>
+      ${PARAMS.defenseMode==='rs_vs_liq' && PARAMS.defenseLookback==='2m' ? `<div style="margin-top:6px;padding:5px 7px;background:#16a34a15;border:1px solid #16a34a40;border-radius:4px;font-size:9px;color:#4ade80">
+        <b>✅ Backtest-optimal config</b> (15d/2m + RS-vs-Liq, 2m lookback): #1 in CAGR & Calmar across 6 windows. +0.88pp avg CAGR vs no defense.
+      </div>` : ''}
+    </div>
+    <div class="param-section">
+      <div class="param-section-title">Settings</div>
+      <div class="param-row"><span class="param-label">Charge Month</span>
+        <select class="param-select" style="width:110px" onchange="PARAMS.chargeMonth=+this.value;rerun()">
+          ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m,i)=>
+            `<option value="${i+1}" ${PARAMS.chargeMonth===i+1?'selected':''}>${m}</option>`
+          ).join('')}
+        </select>
+      </div>
+      <div class="param-row"><span class="param-label">Investment ₹</span><input class="param-input" style="width:110px" type="number" value="${PARAMS.investment}" onchange="PARAMS.investment=+this.value;rerun()"></div>
+    </div>
+    <div class="param-section">
+      <div class="param-section-title">Backtest Period</div>
+      <div style="margin-bottom:5px">
+        <label style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:3px">Start Date</label>
+        <input class="param-date" type="date" value="${PARAMS.startDate}" onchange="PARAMS.startDate=this.value;rerun()"${DATA ? ' min="'+dk(DATA.tradingDates[0])+'" max="'+dk(DATA.tradingDates[DATA.tradingDates.length-1])+'"' : ''}>
+      </div>
+      <div style="margin-bottom:5px">
+        <label style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:3px">End Date</label>
+        <input class="param-date" type="date" value="${PARAMS.endDate}" onchange="PARAMS.endDate=this.value;rerun()"${DATA ? ' min="'+dk(DATA.tradingDates[0])+'" max="'+dk(DATA.tradingDates[DATA.tradingDates.length-1])+'"' : ''}>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:6px">
+        <button class="upload-btn" style="flex:1;font-size:9px;padding:3px 6px" onclick="PARAMS.startDate='';PARAMS.endDate='';rerun()">Full Range</button>
+        <button class="upload-btn" style="flex:1;font-size:9px;padding:3px 6px" onclick="setDateRange(0.5)">6M</button>
+        <button class="upload-btn" style="flex:1;font-size:9px;padding:3px 6px" onclick="setDateRange(1)">1Y</button>
+        <button class="upload-btn" style="flex:1;font-size:9px;padding:3px 6px" onclick="setDateRange(2)">2Y</button>
+        <button class="upload-btn" style="flex:1;font-size:9px;padding:3px 6px" onclick="setDateRange(3)">3Y</button>
+      </div>
+    </div>
+    ${statsHTML}
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:9px;color:var(--text-muted)">
+      <div style="margin-bottom:3px">🛡️ Defense: ${PARAMS.defenseMode==='none' ? '<span style="color:var(--text-muted)">OFF</span>' : '<span style="color:#4ade80">'+(PARAMS.defenseMode==='rs_vs_liq'?'RS vs Liquid':'Abs Momentum')+' ('+PARAMS.defenseLookback+')</span>'}</div>
+      <div style="margin-bottom:3px">🔁 Hysteresis: ${(PARAMS.hysteresis*100).toFixed(0)}% — challenger must beat held fund by this margin</div>
+      <div>⏱ 1-day switch lag applied</div>
+      <div>📅 1.35% charge once/year in ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][PARAMS.chargeMonth-1]}</div>
+      ${(() => {
+        const n = getLatestNifty();
+        if (!n) return '';
+        const dc = n.ema21 && n.ema50 ? n.ema21 < n.ema50 : false;
+        return '<div style="margin-top:4px;padding:4px 6px;border-radius:4px;background:'+(dc?'#ef444415':'#16a34a15')+';color:'+(dc?'#f87171':'#4ade80')+'">'
+          + 'Nifty ' + n.close.toFixed(0) + ' · EMA21=' + (n.ema21||0).toFixed(0) + ' · EMA50=' + (n.ema50||0).toFixed(0)
+          + '<br>' + (dc ? 'EMA21 &lt; EMA50 (informational only — defense uses Liquid Fund RS)' : 'EMA21 &gt; EMA50 (informational)')
+          + (n.rsi ? ' · RSI ' + n.rsi.toFixed(1) : '')
+          + '</div>';
+      })()}
+    </div>
+  `;
+}
+
+function renderContent() {
+  const bt = BACKTEST?.results;
+  if (!bt || !bt.length) {
+    if (DATA) document.getElementById('content').innerHTML = '<div class="loading">No results. Check weight total = 1.0</div>';
+    return;
+  }
+  const last = bt[bt.length - 1];
+  const first = bt[0];
+  const years = (last.date - first.date) / (365.25 * 86400000);
+  const cagr = Math.pow(last.portfolioNAV / first.portfolioNAV, 1 / years) - 1;
+
+  let html = `<div class="tabs">
+    ${['rankings','performance','returns','history'].map(t => {
+      const labels = { rankings: '📊 Rankings & Signal', performance: '📈 Performance', returns: '📋 Returns Table', history: '🔄 Fund History' };
+      return `<button class="tab-btn ${activeTab===t?'active':''}" onclick="activeTab='${t}';renderContent()">${labels[t]}</button>`;
+    }).join('')}
+  </div>`;
+
+  if (activeTab === 'rankings') html += renderRankings(last, cagr, years);
+  else if (activeTab === 'performance') html += renderPerformance(bt);
+  else if (activeTab === 'returns') html += renderReturns(bt);
+  else if (activeTab === 'history') html += renderHistory(bt);
+
+  document.getElementById('content').innerHTML = html;
+
+  if (activeTab === 'performance') drawCharts(bt);
+}
+
+function renderRankings(last, cagr, years) {
+  let html = '';
+  // Signal box
+  html += `<div class="card signal-box">
+    <div class="signal-title">🎯 SWITCH SIGNAL — ${shortDate(last.date)}</div>
+    <div class="signal-funds">`;
+  
+  if (last.liquidMode) {
+    html += `<div class="signal-fund" style="border-color:#6b728040">
+      <div class="signal-fund-rank">DEFENSIVE MODE</div>
+      <div class="signal-fund-name" style="color:#6b7280">100% LIQUID FUND</div>
+      <div class="signal-fund-cat">Liquid Fund ranked in top ${PARAMS.numFunds} → full allocation to safety</div>
+      <div class="signal-fund-metrics"><span>Protects capital during drawdowns</span></div>
+    </div>`;
+  } else {
+    last.selectedScores.forEach((f, i) => {
+      const col = getCatColor(f.fund);
+      html += `<div class="signal-fund" style="border-color:${col}40">
+        <div class="signal-fund-rank">#${i+1} Fund to Hold</div>
+        <div class="signal-fund-name" style="color:${col}">${f.fund}</div>
+        <div class="signal-fund-cat">${getCat(f.fund)}</div>
+        <div class="signal-fund-metrics">
+          <span>Score: <b style="color:var(--text-primary)">${(f.score*100).toFixed(2)}%</b></span>
+          <span>15d: <b style="color:${f.returns['15d']>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['15d'],1)}</b></span>
+          <span>2m: <b style="color:${(f.returns['2m']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['2m'],1)}</b></span>
+        </div>
+      </div>`;
+    });
+  }
+  html += `</div>
+    <div class="signal-note">⏱ Switch effective next trading day · ${PARAMS.allocation==='equal'?'Equal':'Score'}-weighted · ${last.liquidMode ? 'LIQUID MODE ACTIVE' : PARAMS.numFunds + ' fund' + (PARAMS.numFunds>1?'s':'')}${last.defenseTriggered ? ' · <span style="color:#f87171">🛡️ LIQUID DEFENSE TRIGGERED</span>' : (PARAMS.defenseMode!=='none' ? ' · <span style="color:#4ade80">🛡️ '+(PARAMS.defenseMode==='rs_vs_liq'?'RS-vs-Liquid':'Abs-Mom')+' ('+PARAMS.defenseLookback+') ON</span>' : '')}</div>
+  </div>`;
+
+  // Row 1: Strategy vs PPFC
+  const strategyAlpha = cagr - (Math.pow(last.ppfcNAV / 100, 1 / years) - 1);
+  html += `<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Strategy vs PPFC</div>
+  <div class="stats-grid" style="grid-template-columns:repeat(5,1fr)">
+    ${[
+      { l: 'Strategy Value', v: fmtINR(last.investedValue), c: 'var(--accent-blue)' },
+      { l: `Strategy CAGR (${years.toFixed(1)}Y)`, v: fmt(cagr,1), c: 'var(--accent-green-bright)' },
+      { l: 'Strategy Max DD', v: fmt(last.drawdown,1), c: last.drawdown < -0.05 ? 'var(--accent-red-bright)' : 'var(--accent-amber)' },
+      { l: 'PPFC Value', v: fmtINR(last.ppfcValue), c: 'var(--accent-amber)' },
+      { l: 'Alpha vs PPFC', v: fmt(strategyAlpha,1), c: strategyAlpha > 0 ? 'var(--accent-green-bright)' : 'var(--accent-red-bright)' },
+    ].map(s => `<div class="card stat-card"><div class="stat-card-label">${s.l}</div><div class="stat-card-value" style="color:${s.c}">${s.v}</div></div>`).join('')}
+  </div>`;
+
+  // Row 2: Actual vs PPFC (since investment date)
+  let actualVal = null, actualDate = null, actualStart = null, actualStartDate = null;
+  let ppfcAtActualStart = null, ppfcAtActualEnd = null;
+  if (DATA && DATA.actualPortfolio && DATA.actualPortfolio.length > 0) {
+    const ap = DATA.actualPortfolio;
+    actualStart = ap[0].value;
+    actualStartDate = ap[0].date;
+    actualVal = ap[ap.length - 1].value;
+    actualDate = ap[ap.length - 1].date;
+    // Find PPFC NAV at actual start and end dates (nearest match)
+    const findPPFC = (target) => {
+      const tk = dk(target);
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(target); d.setUTCDate(d.getUTCDate() + i);
+        if (PPFC_NAV[dk(d)]) return PPFC_NAV[dk(d)];
+        const d2 = new Date(target); d2.setUTCDate(d2.getUTCDate() - i);
+        if (PPFC_NAV[dk(d2)]) return PPFC_NAV[dk(d2)];
+      }
+      return null;
+    };
+    ppfcAtActualStart = findPPFC(actualStartDate);
+    ppfcAtActualEnd = findPPFC(actualDate);
+  }
+  const actualReturn = (actualVal && actualStart) ? (actualVal / actualStart - 1) : null;
+  const ppfcReturnSameWindow = (ppfcAtActualStart && ppfcAtActualEnd) ? (ppfcAtActualEnd / ppfcAtActualStart - 1) : null;
+  const ppfcValueSameWindow = ppfcReturnSameWindow != null ? actualStart * (1 + ppfcReturnSameWindow) : null;
+  const actualAlpha = (actualReturn != null && ppfcReturnSameWindow != null) ? (actualReturn - ppfcReturnSameWindow) : null;
+
+  html += `<div style="font-size:10px;color:#10b981;margin-bottom:4px;margin-top:6px;text-transform:uppercase;letter-spacing:1px">Actual Portfolio vs PPFC${actualStartDate ? ' (since ' + shortDate(actualStartDate) + ')' : ''}</div>
+  <div class="stats-grid" style="grid-template-columns:repeat(5,1fr)">
+    ${[
+      { l: 'Actual Value' + (actualDate ? ' ('+shortDate(actualDate)+')' : ''), v: actualVal ? fmtINR(actualVal) : 'No data', c: actualVal ? '#10b981' : 'var(--text-muted)' },
+      { l: 'Actual Return', v: actualReturn != null ? fmt(actualReturn,1) : '–', c: actualReturn != null ? (actualReturn >= 0 ? '#10b981' : 'var(--accent-red-bright)') : 'var(--text-muted)' },
+      { l: 'PPFC Same Period', v: ppfcValueSameWindow ? fmtINR(ppfcValueSameWindow) : '–', c: 'var(--accent-amber)' },
+      { l: 'PPFC Return', v: ppfcReturnSameWindow != null ? fmt(ppfcReturnSameWindow,1) : '–', c: ppfcReturnSameWindow != null ? (ppfcReturnSameWindow >= 0 ? 'var(--accent-amber)' : 'var(--accent-red-bright)') : 'var(--text-muted)' },
+      { l: 'Actual Alpha vs PPFC', v: actualAlpha != null ? fmt(actualAlpha,1) : '–', c: actualAlpha != null ? (actualAlpha >= 0 ? '#10b981' : 'var(--accent-red-bright)') : 'var(--text-muted)' },
+    ].map(s => `<div class="card stat-card"><div class="stat-card-label">${s.l}</div><div class="stat-card-value" style="color:${s.c}">${s.v}</div></div>`).join('')}
+  </div>`;
+
+  // Rankings table
+  html += `<div class="card"><div class="card-title">All Fund Rankings — ${shortDate(last.date)}</div><div class="table-wrap"><table>
+    <thead><tr><th>Rank</th><th>Fund</th><th>Category</th><th>Score</th><th>15d</th><th>1m</th><th>2m</th><th>3m</th><th>6m</th><th>Status</th></tr></thead><tbody>`;
+  last.rankings.forEach((f, i) => {
+    const cat = getCat(f.fund); const col = getCatColor(f.fund);
+    const sel = last.liquidMode ? f.fund === LIQUID_FUND_NAME : i < PARAMS.numFunds;
+    const cls = sel ? ' class="selected-row"' : '';
+    html += `<tr${cls}>
+      <td style="font-weight:700;color:${sel?'var(--accent-blue)':'var(--text-muted)'}">#${i+1}</td>
+      <td style="font-weight:500;color:${sel?'var(--text-primary)':'var(--text-secondary)'}">${f.fund}</td>
+      <td><span class="pill" style="background:${col}20;color:${col}">${(cat.split(' – ')[1]||cat)}</span></td>
+      <td style="font-weight:600;color:${f.score>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${(f.score*100).toFixed(2)}%</td>
+      <td style="color:${(f.returns['15d']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['15d'],1)}</td>
+      <td style="color:${(f.returns['1m']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['1m'],1)}</td>
+      <td style="color:${(f.returns['2m']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['2m'],1)}</td>
+      <td style="color:${(f.returns['3m']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['3m'],1)}</td>
+      <td style="color:${(f.returns['6m']||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(f.returns['6m'],1)}</td>
+      <td>${sel ? (last.liquidMode && f.fund===LIQUID_FUND_NAME ? '<span class="liquid-badge">100% LIQUID</span>' : `<span class="pill" style="background:#2563eb30;color:#60a5fa">HOLD</span>`) : ''}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+function renderPerformance(bt) {
+  return `
+    <div class="card"><div class="card-title">Equity Curve — Strategy vs PPFC Regular vs Actual (Indexed to 100)</div>
+      <div class="chart-container"><canvas id="chartEquity" height="300"></canvas></div></div>
+    <div class="card"><div class="card-title">Drawdown (%)</div>
+      <div class="chart-container"><canvas id="chartDD" height="180"></canvas></div></div>
+    <div class="card"><div class="card-title">Rolling Returns — 1Y & 3Y CAGR (%)</div>
+      <div class="chart-container"><canvas id="chartRolling" height="250"></canvas></div></div>
+  `;
+}
+
+function drawCharts(bt) {
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+  const labels = bt.map(r => shortDate(r.date));
+  const gridColor = 'rgba(30,48,84,0.5)';
+  const commonOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#8899b4', font: { family: 'JetBrains Mono', size: 10 } } } },
+    scales: {
+      x: { ticks: { color: '#546888', font: { family: 'JetBrains Mono', size: 9 }, maxRotation: 45, maxTicksLimit: 14 }, grid: { color: gridColor } },
+      y: { ticks: { color: '#546888', font: { family: 'JetBrains Mono', size: 9 } }, grid: { color: gridColor } }
+    }
+  };
+
+  // Equity curve - build actual portfolio data from "Actual Portfolio" worksheet
+  // Match each actual entry to the nearest rebalance date (within 15 days)
+  const actualData = [];
+  if (DATA && DATA.actualPortfolio && DATA.actualPortfolio.length > 0) {
+    const investment = PARAMS.investment;
+    bt.forEach(r => {
+      const rd = r.date.getTime();
+      let best = null, bestDist = Infinity;
+      for (const p of DATA.actualPortfolio) {
+        const dist = Math.abs(p.date.getTime() - rd);
+        if (dist < bestDist && dist < 15 * 86400000) { bestDist = dist; best = p; }
+      }
+      actualData.push(best ? +(best.value / investment * 100).toFixed(2) : null);
+    });
+  }
+
+  const equityDatasets = [
+    { label: 'Strategy', data: bt.map(r => +r.portfolioNAV.toFixed(2)), borderColor: '#3b82f6', borderWidth: 2, pointRadius: 0, tension: 0.1, fill: false },
+    { label: 'PPFC Regular', data: bt.map(r => +r.ppfcNAV.toFixed(2)), borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, tension: 0.1, borderDash: [5,3], fill: false },
+  ];
+  if (actualData.some(v => v != null)) {
+    equityDatasets.push({ label: 'Actual Portfolio', data: actualData, borderColor: '#10b981', borderWidth: 2.5, pointRadius: 2, tension: 0.1, fill: false, spanGaps: true });
+  }
+
+  charts.equity = new Chart(document.getElementById('chartEquity'), {
+    type: 'line',
+    data: { labels, datasets: equityDatasets },
+    options: { ...commonOpts, plugins: { ...commonOpts.plugins, tooltip: { mode: 'index', intersect: false } } }
+  });
+
+  // Drawdown
+  charts.dd = new Chart(document.getElementById('chartDD'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Strategy DD%', data: bt.map(r => +(r.drawdown*100).toFixed(2)), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.08)', borderWidth: 1.5, pointRadius: 0, fill: true },
+        { label: 'PPFC DD%', data: bt.map(r => +(r.ppfcDD*100).toFixed(2)), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.04)', borderWidth: 1, pointRadius: 0, borderDash: [4,2], fill: true },
+      ]
+    },
+    options: commonOpts
+  });
+
+  // Rolling returns
+  const r1y = bt.filter(r => r.rolling1Y != null);
+  const r1yLabels = r1y.map(r => shortDate(r.date));
+  charts.rolling = new Chart(document.getElementById('chartRolling'), {
+    type: 'line',
+    data: {
+      labels: r1yLabels,
+      datasets: [
+        { label: '1Y Strategy', data: r1y.map(r => r.rolling1Y != null ? +(r.rolling1Y*100).toFixed(1) : null), borderColor: '#3b82f6', borderWidth: 2, pointRadius: 0, tension: 0.1 },
+        { label: '1Y PPFC', data: r1y.map(r => r.ppfcRolling1Y != null ? +(r.ppfcRolling1Y*100).toFixed(1) : null), borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, borderDash: [4,2], tension: 0.1 },
+        { label: '3Y Strategy', data: r1y.map(r => r.rolling3Y != null ? +(r.rolling3Y*100).toFixed(1) : null), borderColor: '#8b5cf6', borderWidth: 2, pointRadius: 0, tension: 0.1 },
+        { label: '3Y PPFC', data: r1y.map(r => r.ppfcRolling3Y != null ? +(r.ppfcRolling3Y*100).toFixed(1) : null), borderColor: '#fb923c', borderWidth: 1.5, pointRadius: 0, borderDash: [4,2], tension: 0.1 },
+      ]
+    },
+    options: commonOpts
+  });
+}
+
+function renderReturns(bt) {
+  let html = `<div class="card"><div class="card-title">Period Returns & Metrics</div><div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Return</th><th>NAV</th><th>Value ₹</th><th>Drawdown</th><th>Roll 1Y</th><th>Roll 3Y</th><th>Roll 5Y</th><th>PPFC NAV</th><th>Defense</th><th>Chrg</th><th>Funds Held</th></tr></thead><tbody>`;
+  for (let i = bt.length - 1; i >= 1; i--) {
+    const r = bt[i];
+    const fundsStr = r.liquidMode ? '<span class="liquid-badge">100% LIQUID</span>' : r.selectedFunds.join(' + ');
+    const defenseBadge = r.defenseTriggered ? '<span class="pill" style="background:#ef444420;color:#f87171">🛡️ DEF</span>' : '';
+    html += `<tr${r.liquidMode ? ' style="background:rgba(107,114,128,0.05)"' : ''}>
+      <td style="white-space:nowrap;color:var(--text-muted)">${shortDate(r.date)}</td>
+      <td style="font-weight:600;color:${r.periodReturn>=0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(r.periodReturn)}</td>
+      <td>${r.portfolioNAV.toFixed(2)}</td>
+      <td>${fmtINR(r.investedValue)}</td>
+      <td style="color:${r.drawdown<-0.05?'var(--accent-red-bright)':r.drawdown<0?'var(--accent-amber)':'var(--accent-green-bright)'}">${fmt(r.drawdown,1)}</td>
+      <td style="color:${(r.rolling1Y||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(r.rolling1Y,1)}</td>
+      <td style="color:${(r.rolling3Y||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(r.rolling3Y,1)}</td>
+      <td style="color:${(r.rolling5Y||0)>0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(r.rolling5Y,1)}</td>
+      <td style="color:var(--accent-amber)">${r.ppfcNAV.toFixed(2)}</td>
+      <td>${defenseBadge}</td>
+      <td>${r.chargeApplied ? '<span class="pill" style="background:#f5920b20;color:#f59e0b">1.35%</span>' : ''}</td>
+      <td style="font-size:10px;color:var(--text-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fundsStr}</td>
+    </tr>`;
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+function renderHistory(bt) {
+  // Frequency chart
+  const freq = {};
+  bt.forEach(r => r.selectedFunds?.forEach(f => { freq[f] = (freq[f] || 0) + 1; }));
+  const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+  const total = bt.length;
+
+  let html = `<div class="card"><div class="card-title">Fund Selection Frequency</div>`;
+  sorted.forEach(([fund, count]) => {
+    const pct = count / total;
+    const col = getCatColor(fund);
+    html += `<div class="freq-bar-row">
+      <span class="freq-bar-label" style="color:${col}">${fund}</span>
+      <div class="freq-bar-track"><div class="freq-bar-fill" style="width:${pct*100}%;background:${col}60"></div></div>
+      <span class="freq-bar-count">${count} (${(pct*100).toFixed(0)}%)</span>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Liquid mode count
+  const liquidPeriods = bt.filter(r => r.liquidMode).length;
+  if (liquidPeriods > 0) {
+    html += `<div class="card" style="border-color:#6b728040">
+      <div class="card-title">🛡️ Defensive Mode Periods</div>
+      <div style="font-size:11px;color:var(--text-secondary)">Portfolio went 100% Liquid in <b style="color:var(--text-primary)">${liquidPeriods}</b> out of ${total} periods (${(liquidPeriods/total*100).toFixed(0)}%)</div>
+    </div>`;
+  }
+
+  // Timeline
+  html += `<div class="card"><div class="card-title">Selection Timeline</div><div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Selected Funds</th><th>Return</th><th>NAV</th><th>Defense</th><th>Mode</th></tr></thead><tbody>`;
+  for (let i = bt.length - 1; i >= 0; i--) {
+    const r = bt[i];
+    const pills = r.selectedFunds.map(f => {
+      const col = getCatColor(f);
+      const short = f.replace(/ Fund| Index/g, '').replace('Nifty ','N').replace('BSE ','B');
+      return `<span class="pill" style="background:${col}20;color:${col}">${short}</span>`;
+    }).join(' ');
+    const dcBadge = r.defenseTriggered ? '<span class="pill" style="background:#ef444420;color:#f87171">🛡️ DEF</span>' : '';
+    html += `<tr>
+      <td style="white-space:nowrap;color:var(--text-muted)">${shortDate(r.date)}</td>
+      <td><div style="display:flex;gap:3px;flex-wrap:wrap">${pills}</div></td>
+      <td style="font-weight:600;color:${r.periodReturn>=0?'var(--accent-green-bright)':'var(--accent-red-bright)'}">${fmt(r.periodReturn)}</td>
+      <td>${r.portfolioNAV.toFixed(2)}</td>
+      <td>${dcBadge}</td>
+      <td>${r.liquidMode ? '<span class="liquid-badge">LIQUID</span>' : ''}</td>
+    </tr>`;
+  }
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+// ============================================================
+// MAIN FLOW
+// ============================================================
+function setDateRange(years) {
+  if (!DATA) return;
+  const end = DATA.tradingDates[DATA.tradingDates.length - 1];
+  const start = new Date(end);
+  if (years < 1) {
+    start.setUTCMonth(start.getUTCMonth() - Math.round(years * 12));
+  } else {
+    start.setUTCFullYear(start.getUTCFullYear() - years);
+  }
+  PARAMS.startDate = dk(start);
+  PARAMS.endDate = dk(end);
+  rerun();
+}
+
+function rerun() {
+  BACKTEST = runBacktest();
+  renderSidebar();
+  renderContent();
+}
+
+
+// ============================================================
+// LOAD FROM JSON (replaces Excel path)
+// ============================================================
+async function loadFromJSON() {
+  try {
+    const [navRes, ppfcRes] = await Promise.all([
+      fetch('data/nav_history.json', { cache: 'no-cache' }),
+      fetch('data/ppfc_history.json', { cache: 'no-cache' }).catch(() => null),
+    ]);
+    if (!navRes.ok) throw new Error('nav_history.json not found (HTTP ' + navRes.status + ')');
+    const navJ = await navRes.json();
+
+    // Build Rev_9-compatible DATA
+    const fundNames = navJ.funds.slice();
+    const navByDate = {};
+    const tradingDates = [];
+    for (const row of navJ.rows) {
+      const d = new Date(row.date + 'T00:00:00Z');
+      if (isNaN(d.getTime())) continue;
+      const navs = {};
+      for (let i = 0; i < fundNames.length; i++) {
+        const v = row.nav[i];
+        navs[fundNames[i]] = (typeof v === 'number' && v > 0) ? v : null;
+      }
+      navByDate[row.date] = navs;
+      tradingDates.push(d);
+    }
+    tradingDates.sort((a, b) => a - b);
+
+    // PPFC (Regular plan = index 1 in our JSON)
+    if (ppfcRes && ppfcRes.ok) {
+      const ppfcJ = await ppfcRes.json();
+      for (const row of ppfcJ.rows) {
+        const regular = row.nav[1];
+        if (typeof regular === 'number' && regular > 0) PPFC_NAV[row.date] = regular;
+      }
+      console.log('PPFC NAV loaded:', Object.keys(PPFC_NAV).length, 'entries');
+    }
+
+    DATA = { fundNames, tradingDates, navByDate, actualPortfolio: [], niftyData: {} };
+    const first = tradingDates[0], last = tradingDates[tradingDates.length - 1];
+    document.getElementById('dataInfo').textContent =
+      fundNames.length + ' funds · ' + tradingDates.length + ' days · ' +
+      dk(first) + ' → ' + dk(last);
+    document.getElementById('liveStatus').textContent = 'Updated ' + dk(last);
+
+    // Restore stored portfolio value
+    try {
+      const pv = localStorage.getItem('bajaj_portfolio_value');
+      if (pv) document.getElementById('portfolioValue').value = pv;
+    } catch {}
+
+    document.getElementById('loadingState')?.remove();
+    rerun();
+    // Stagger entrance animations on newly rendered content
+    requestAnimationFrame(() => {
+      const kids = document.querySelectorAll('#content > *');
+      kids.forEach((el, i) => {
+        if (i < 6) el.classList.add('enter', 'd' + Math.min(i+1, 5));
+        else el.classList.add('enter-fade');
+      });
+    });
+  } catch (err) {
+    console.error(err);
+    const loading = document.getElementById('loadingState');
+    if (loading) {
+      loading.innerHTML = '<div style="color:var(--accent-red);text-align:center;max-width:460px"><div style="font-size:16px;font-weight:600;margin-bottom:8px">Could not load NAV data</div><div style="font-size:12px;color:var(--text-muted)">' + err.message + '</div></div>';
+    }
+  }
+}
+
+// Persist portfolio input locally (never sent anywhere)
+document.getElementById('portfolioValue')?.addEventListener('input', (e) => {
+  try { localStorage.setItem('bajaj_portfolio_value', e.target.value || ''); } catch {}
+});
+
+// Boot
+renderSidebar();
+loadFromJSON();
+</script>
+</body>
+</html>
