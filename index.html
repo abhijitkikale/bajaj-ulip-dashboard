@@ -177,6 +177,35 @@ tr:hover td { background: var(--bg-elevated); }
 .portfolio-input::placeholder { color: var(--text-muted); font-size: 10px; }
 .portfolio-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 
+/* Snapshot modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 1000;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 18px 14px; width: 92%; max-width: 560px; max-height: 80vh;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.modal h3 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.modal .modal-row { display: flex; gap: 8px; align-items: center; }
+.modal .modal-row input[type=date],
+.modal .modal-row input[type=number] {
+  background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary);
+  padding: 6px 9px; border-radius: 6px; font-family: var(--num-font); font-size: 12px;
+}
+.modal .modal-row input[type=date] { width: 140px; }
+.modal .modal-row input[type=number] { width: 140px; text-align: right; }
+.modal table { width: 100%; font-size: 11.5px; border-collapse: collapse; }
+.modal table th { font-size: 10.5px; color: var(--text-muted); font-weight: 500; text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-card); }
+.modal table td { padding: 5px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.modal .snap-list { overflow: auto; max-height: 300px; border: 1px solid var(--border); border-radius: 8px; }
+.modal .btn-del { background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+.modal .btn-del:hover { color: var(--accent-red); background: rgba(239,91,91,0.1); }
+.modal .modal-footer { display: flex; gap: 8px; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px; }
+.modal .modal-footer-left, .modal .modal-footer-right { display: flex; gap: 8px; }
+
 /* Liquid warning */
 .liquid-badge {
   display: inline-block; padding: 2px 8px; border-radius: 4px;
@@ -227,6 +256,8 @@ tr:hover td { background: var(--bg-elevated); }
       <span style="display:flex;align-items:center;gap:6px"><span class="dot"></span><span id="liveStatus">Auto-updated daily</span></span>
       <span class="portfolio-label">Portfolio ₹</span>
       <input type="number" class="portfolio-input" id="portfolioValue" placeholder="optional" title="Stored only in your browser">
+      <button class="upload-btn" id="logSnapshotBtn" title="Log today's portfolio value" style="padding:5px 9px">Log</button>
+      <span id="snapshotCount" class="portfolio-label" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px" title="View history"></span>
     </div>
   </div>
   <div id="main">
@@ -235,6 +266,33 @@ tr:hover td { background: var(--bg-elevated); }
       <div id="loadingState" class="loading-wrap">
         <div class="loading-spin"></div>
         <div>Loading NAV history…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="snapshotModal">
+  <div class="modal" role="dialog" aria-label="Portfolio snapshots">
+    <h3>Portfolio snapshots</h3>
+    <div class="modal-row">
+      <input type="date" id="snapDate">
+      <input type="number" id="snapValue" placeholder="₹ value">
+      <button class="upload-btn" id="snapAddBtn">Add</button>
+      <span style="color:var(--text-muted);font-size:10.5px;margin-left:auto">Stored only in your browser</span>
+    </div>
+    <div class="snap-list">
+      <table id="snapTable">
+        <thead><tr><th>Date</th><th style="text-align:right">Value</th><th style="text-align:right">vs prev</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <button class="upload-btn" id="snapExportBtn">Export CSV</button>
+        <label class="upload-btn" style="cursor:pointer">Import CSV<input type="file" id="snapImportFile" accept=".csv,text/csv" style="display:none"></label>
+      </div>
+      <div class="modal-footer-right">
+        <button class="upload-btn" id="snapCloseBtn">Close</button>
       </div>
     </div>
   </div>
@@ -1103,19 +1161,21 @@ function drawCharts(bt) {
     }
   };
 
-  // Equity curve - build actual portfolio data from "Actual Portfolio" worksheet
-  // Match each actual entry to the nearest rebalance date (within 15 days)
+  // Equity curve - actual portfolio from on-device snapshots (localStorage).
+  // Normalize each snapshot to 100 at the first snapshot so it aligns with Strategy/PPFC.
   const actualData = [];
-  if (DATA && DATA.actualPortfolio && DATA.actualPortfolio.length > 0) {
-    const investment = PARAMS.investment;
+  const snaps = (typeof loadSnapshots === 'function') ? loadSnapshots() : [];
+  if (snaps.length > 0) {
+    const base = snaps[0].value;
+    const snapByTs = snaps.map(s => ({ ts: new Date(s.date + 'T00:00:00Z').getTime(), idx: s.value / base * 100 }));
     bt.forEach(r => {
       const rd = r.date.getTime();
       let best = null, bestDist = Infinity;
-      for (const p of DATA.actualPortfolio) {
-        const dist = Math.abs(p.date.getTime() - rd);
+      for (const p of snapByTs) {
+        const dist = Math.abs(p.ts - rd);
         if (dist < bestDist && dist < 15 * 86400000) { bestDist = dist; best = p; }
       }
-      actualData.push(best ? +(best.value / investment * 100).toFixed(2) : null);
+      actualData.push(best ? +best.idx.toFixed(2) : null);
     });
   }
 
@@ -1337,10 +1397,129 @@ async function loadFromJSON() {
   }
 }
 
-// Persist portfolio input locally (never sent anywhere)
+// ============================================================
+// PORTFOLIO SNAPSHOTS — on-device time series of actual values
+// ============================================================
+const SNAP_KEY = 'bajaj_portfolio_snapshots';
+function loadSnapshots() {
+  try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); } catch { return []; }
+}
+function saveSnapshots(arr) {
+  arr.sort((a, b) => a.date.localeCompare(b.date));
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(arr)); } catch {}
+  refreshSnapshotUI();
+}
+function refreshSnapshotUI() {
+  const snaps = loadSnapshots();
+  const el = document.getElementById('snapshotCount');
+  if (snaps.length === 0) {
+    el.textContent = 'no snapshots';
+    el.title = 'Click Log to record today\u2019s value';
+  } else {
+    const last = snaps[snaps.length - 1];
+    el.textContent = snaps.length + ' log' + (snaps.length > 1 ? 's' : '') + ' \u00b7 last ' + last.date;
+    el.title = 'View / edit history';
+  }
+  // If current input is empty, populate from last snapshot
+  const input = document.getElementById('portfolioValue');
+  if (input && !input.value && snaps.length > 0) input.value = snaps[snaps.length - 1].value;
+  // Re-render chart if backtest exists so the Actual line updates
+  if (typeof BACKTEST !== 'undefined' && BACKTEST && typeof renderOverview === 'function') {
+    try { if (activeTab === 'overview') renderOverview(); } catch {}
+  }
+}
+function renderSnapshotTable() {
+  const snaps = loadSnapshots();
+  const tbody = document.querySelector('#snapTable tbody');
+  tbody.innerHTML = '';
+  snaps.forEach((s, i) => {
+    const prev = i > 0 ? snaps[i - 1] : null;
+    const chg = prev ? (s.value / prev.value - 1) : null;
+    const chgStr = chg == null ? '\u2014' : (chg >= 0 ? '+' : '') + (chg * 100).toFixed(2) + '%';
+    const chgCol = chg == null ? 'var(--text-muted)' : (chg >= 0 ? 'var(--accent-green-bright)' : 'var(--accent-red)');
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + s.date + '</td>' +
+      '<td style="text-align:right">\u20B9 ' + Number(s.value).toLocaleString('en-IN') + '</td>' +
+      '<td style="text-align:right;color:' + chgCol + '">' + chgStr + '</td>' +
+      '<td style="text-align:right"><button class="btn-del" data-idx="' + i + '" title="Remove">\u00d7</button></td>';
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.btn-del').forEach(b => b.addEventListener('click', e => {
+    const idx = +e.currentTarget.getAttribute('data-idx');
+    const arr = loadSnapshots(); arr.splice(idx, 1); saveSnapshots(arr); renderSnapshotTable();
+  }));
+}
+function openSnapshotModal() {
+  document.getElementById('snapDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('snapValue').value = document.getElementById('portfolioValue').value || '';
+  renderSnapshotTable();
+  document.getElementById('snapshotModal').classList.add('open');
+}
+function addSnapshot(date, value) {
+  value = Number(value);
+  if (!date || !isFinite(value) || value <= 0) return false;
+  const arr = loadSnapshots();
+  const existing = arr.findIndex(s => s.date === date);
+  if (existing >= 0) arr[existing] = { date, value };
+  else arr.push({ date, value });
+  saveSnapshots(arr);
+  return true;
+}
+
+// Wire up
 document.getElementById('portfolioValue')?.addEventListener('input', (e) => {
   try { localStorage.setItem('bajaj_portfolio_value', e.target.value || ''); } catch {}
 });
+document.getElementById('logSnapshotBtn')?.addEventListener('click', () => {
+  const v = document.getElementById('portfolioValue').value;
+  const d = new Date().toISOString().slice(0, 10);
+  if (!v) { openSnapshotModal(); return; }
+  addSnapshot(d, v);
+});
+document.getElementById('snapshotCount')?.addEventListener('click', openSnapshotModal);
+document.getElementById('snapAddBtn')?.addEventListener('click', () => {
+  const d = document.getElementById('snapDate').value;
+  const v = document.getElementById('snapValue').value;
+  if (addSnapshot(d, v)) { renderSnapshotTable(); document.getElementById('snapValue').value = ''; }
+});
+document.getElementById('snapCloseBtn')?.addEventListener('click', () => {
+  document.getElementById('snapshotModal').classList.remove('open');
+});
+document.getElementById('snapshotModal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'snapshotModal') document.getElementById('snapshotModal').classList.remove('open');
+});
+document.getElementById('snapExportBtn')?.addEventListener('click', () => {
+  const snaps = loadSnapshots();
+  const csv = 'date,value\n' + snaps.map(s => s.date + ',' + s.value).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'bajaj_portfolio_snapshots.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('snapImportFile')?.addEventListener('change', (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const rows = ev.target.result.split(/\r?\n/).filter(Boolean);
+    const arr = loadSnapshots();
+    rows.forEach(line => {
+      if (/^date/i.test(line)) return;
+      const [d, v] = line.split(',');
+      if (d && v && /^\d{4}-\d{2}-\d{2}$/.test(d.trim())) {
+        const val = Number(v.trim());
+        if (isFinite(val) && val > 0) {
+          const idx = arr.findIndex(s => s.date === d.trim());
+          if (idx >= 0) arr[idx] = { date: d.trim(), value: val };
+          else arr.push({ date: d.trim(), value: val });
+        }
+      }
+    });
+    saveSnapshots(arr); renderSnapshotTable();
+  };
+  reader.readAsText(file); e.target.value = '';
+});
+refreshSnapshotUI();
 
 // Boot
 renderSidebar();
