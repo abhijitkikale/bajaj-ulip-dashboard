@@ -54,8 +54,7 @@ h1, h2, h3, .heading { font-family: 'Inter', sans-serif; letter-spacing: -0.01em
 #header .logo-text h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
 #header .logo-text span { font-size: 10px; color: var(--text-muted); letter-spacing: 1.1px; text-transform: uppercase; font-weight: 500; }
 #header .meta { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
-#header .meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); display: inline-block; box-shadow: 0 0 0 3px rgba(46,204,154,.15); animation: pulseDot 2.4s ease-in-out infinite; }
-@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+#header .meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); display: inline-block; }
 #main { display: flex; flex: 1; min-height: 0; }
 
 /* Sidebar */
@@ -176,7 +175,7 @@ tr:hover td { background: var(--bg-elevated); }
   width: 110px; text-align: right;
 }
 .portfolio-input::placeholder { color: var(--text-muted); font-size: 10px; }
-.portfolio-label { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+.portfolio-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 
 /* Liquid warning */
 .liquid-badge {
